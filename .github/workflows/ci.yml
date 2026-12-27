@@ -69,6 +69,7 @@ jobs:
       - name: Single-file bundle (the release asset) runs on Node
         run: |
           deno bundle --platform node -o "$RUNNER_TEMP/llm-registry.mjs" src/llm-registry.ts
+          grep -q "Copyright (c) Squirrel Chat" "$RUNNER_TEMP/llm-registry.mjs"  # BSD-3 notice of smol-toml
           cd "$RUNNER_TEMP"
           cp "$GITHUB_WORKSPACE/registry.example.toml" registry.toml
           node llm-registry.mjs regen
