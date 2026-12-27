@@ -53,7 +53,8 @@ fails in CI when one is stale.
 
 ## Use it
 
-Node.js 22 or later, zero dependencies (Deno and Bun work too):
+Node.js 22 or later; one runtime dependency: `smol-toml` 1.9.1 (Deno and Bun
+work too):
 
 ```sh
 npx @e8g/llm-registry check    # try it now, nothing installed
