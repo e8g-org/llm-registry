@@ -65,7 +65,6 @@ import { render as renderLitellm, validate as validateLitellm } from "./formats/
 import { render as renderOpencode, validate as validateOpencode } from "./formats/opencode.ts";
 import { render as renderPi, validate as validatePi } from "./formats/pi.ts";
 import { render as renderVibe, validate as validateVibe } from "./formats/vibe.ts";
-import { sign } from "./sign.ts";
 import { parseToml } from "./toml.ts";
 
 export {
@@ -1353,8 +1352,8 @@ export function main(argv: string[], registryPath: string): number {
     for (const e of errors) console.log(e);
     console.log(
       errors.length === 0
-        ? `${sign(true)}in sync: ${reg.targets.length} target(s) up to date with the registry`
-        : `${sign(false)}${errors.length} target(s) stale`,
+        ? `in sync: ${reg.targets.length} target(s) up to date with the registry`
+        : `${errors.length} target(s) stale`,
     );
     return errors.length === 0 ? 0 : 1;
   }
