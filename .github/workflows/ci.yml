@@ -19,12 +19,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Tests (zero runtime dependency, no install needed)
-        run: node --test src/*.test.ts src/formats/*.test.ts
-      - name: Install dev dependencies (pnpm, from the lockfile)
+      - name: Install dependencies (pnpm, from the lockfile)
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+      - name: Tests
+        run: node --test src/*.test.ts src/formats/*.test.ts
       - name: Lint and format check (Biome)
         run: pnpm exec biome ci
       - name: Typecheck

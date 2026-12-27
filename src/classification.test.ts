@@ -142,3 +142,18 @@ test("compileGlob and normalizeText handle common patterns cleanly", () => {
   assert.ok(!compileGlob("*.env").test("a/.env"));
   assert.ok(compileGlob("dir/?/file.ts").test("dir/x/file.ts"));
 });
+
+test("DataClassification.fromToml rejects duplicate keys/tables with file and line and rejects dates as tables", () => {
+  assert.throws(
+    () => DataClassification.fromToml('default = "a"\ndefault = "b"\n'),
+    /classification\.toml:2:/,
+  );
+  assert.throws(
+    () =>
+      DataClassification.fromToml("[[class]]\nname = 'a'\nname = 'b'\n", {
+        file: "policy/cls.toml",
+      }),
+    /policy\/cls\.toml:3:/,
+  );
+  assert.throws(() => DataClassification.fromToml("class = [2026-01-01]\n"), /table expected/);
+});

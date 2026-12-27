@@ -892,3 +892,68 @@ test("CLI resolve prints endpoint and key_file when present", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("TOML duplicate keys/tables name the file and line across registry, linked files, and fromFile", () => {
+  assert.throws(
+    () => LlmRegistry.parse(`${FIXTURE}\ndefault_harness = "a"\ndefault_harness = "b"\n`),
+    /registry\.toml:\d+:/,
+  );
+
+  assert.throws(
+    () =>
+      LlmRegistry.parse(`${FIXTURE}\n[providers.cloud]\nkind = "cli"\n`, {
+        file: "custom/reg.toml",
+      }),
+    /custom\/reg\.toml:\d+:/,
+  );
+
+  const dupFiles = new Map<string, string>([
+    ["policy/classification.toml", 'default = "open"\ndefault = "team"\n'],
+    ["policy/context.toml", 'instructions_file = "A"\n\ninstructions_file = "B"\n'],
+  ]);
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        'classification = "policy/classification.toml"\ncontext = "policy/context.toml"\n',
+        { readFile: (p) => dupFiles.get(p) ?? null },
+      ),
+    (err: unknown) => {
+      assert.ok(err instanceof Error);
+      assert.match(err.message, /policy\/classification\.toml:2:/);
+      assert.match(err.message, /policy\/context\.toml:3:/);
+      return true;
+    },
+  );
+
+  const dir = mkdtempSync(join(tmpdir(), "llm-registry-dup."));
+  try {
+    const filePath = join(dir, "my-registry.toml");
+    writeFileSync(filePath, 'default_harness = "a"\ndefault_harness = "b"\n');
+    assert.throws(() => LlmRegistry.fromFile(filePath), /my-registry\.toml:2:/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("registry supports multi-line literal strings and rejects TOML dates where tables are expected", () => {
+  const withLiteral =
+    FIXTURE +
+    "\n[context]\npreamble = '''\nRun {role} with {model}.\nDo not touch C:\\secret.\n'''\n";
+  const reg = LlmRegistry.parse(withLiteral);
+  assert.equal(reg.context.preamble, "Run {role} with {model}.\nDo not touch C:\\secret.\n");
+
+  assert.throws(
+    () => LlmRegistry.parse(`context = 2026-01-01\n${FIXTURE}`),
+    /context: relative file path or \[context\] table expected/,
+  );
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        FIXTURE.replace(
+          'data_classes = ["public", "internal", "private"]',
+          "classification = 2026-01-01",
+        ),
+      ),
+    /classification: relative file path or \[classification\] table expected/,
+  );
+});

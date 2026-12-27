@@ -4,7 +4,7 @@
  * configuration instead of hardcoded in runner scripts or daemons.
  */
 import { isAbsolute, resolve } from "node:path";
-import { parseToml } from "./toml.ts";
+import { isTable, parseToml } from "./toml.ts";
 
 const DEFAULT_WORKTREE_DIR = "..";
 const DEFAULT_EPHEMERAL_WORKTREE_DIR = "../.agent-runs";
@@ -176,8 +176,12 @@ export class ProjectContext {
   }
 
   /** Parse a standalone `context.toml` document into a validated {@link ProjectContext}. */
-  static fromToml(src: string, readRelative?: RelativeFileReader): ProjectContext {
-    const raw = parseToml(src) as Record<string, unknown>;
+  static fromToml(
+    src: string,
+    readRelative?: RelativeFileReader,
+    file = "context.toml",
+  ): ProjectContext {
+    const raw = parseToml(src, file);
     const errors: string[] = [];
     const ctx = ProjectContext.fromTable(raw, readRelative, errors);
     if (errors.length > 0) {
@@ -224,16 +228,16 @@ export class ProjectContext {
 
     const rolePreambles: Record<string, string> = {};
     if (raw.roles !== undefined) {
-      if (raw.roles === null || typeof raw.roles !== "object" || Array.isArray(raw.roles)) {
+      if (!isTable(raw.roles)) {
         errors.push("context.roles: table expected");
       } else {
-        for (const [roleName, entry] of Object.entries(raw.roles as Record<string, unknown>)) {
+        for (const [roleName, entry] of Object.entries(raw.roles)) {
           const where = `context.roles.${roleName}`;
-          if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+          if (!isTable(entry)) {
             errors.push(`${where}: table expected`);
             continue;
           }
-          const t = entry as Record<string, unknown>;
+          const t = entry;
           const rp = loadTextOrFile(
             t.preamble,
             t.preamble_file,
@@ -248,10 +252,10 @@ export class ProjectContext {
 
     const labels: Record<string, string> = {};
     if (raw.labels !== undefined) {
-      if (raw.labels === null || typeof raw.labels !== "object" || Array.isArray(raw.labels)) {
+      if (!isTable(raw.labels)) {
         errors.push("context.labels: table expected");
       } else {
-        for (const [k, v] of Object.entries(raw.labels as Record<string, unknown>)) {
+        for (const [k, v] of Object.entries(raw.labels)) {
           if (typeof v !== "string") {
             errors.push(`context.labels.${k}: string expected`);
           } else {

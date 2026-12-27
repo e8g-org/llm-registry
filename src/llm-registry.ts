@@ -65,7 +65,7 @@ import { render as renderLitellm, validate as validateLitellm } from "./formats/
 import { render as renderOpencode, validate as validateOpencode } from "./formats/opencode.ts";
 import { render as renderPi, validate as validatePi } from "./formats/pi.ts";
 import { render as renderVibe, validate as validateVibe } from "./formats/vibe.ts";
-import { parseToml } from "./toml.ts";
+import { isTable, parseToml } from "./toml.ts";
 
 export {
   type ClassificationParseOptions,
@@ -171,6 +171,8 @@ export interface ParseRegistryOptions {
    * (`classification = "..."`, `context = "..."`, `preamble_file = "..."`).
    */
   readFile?: RelativeFileReader;
+  /** Registry file name included in TOML parse error messages (defaults to `"registry.toml"`). */
+  file?: string;
 }
 
 /** Options accepted by {@link LlmRegistry.resolve} and {@link resolveRole}. */
@@ -253,9 +255,7 @@ function optionalStrArray(v: unknown, where: string, errors: string[]): string[]
 }
 
 function table(v: unknown): Record<string, unknown> {
-  return v !== null && typeof v === "object" && !Array.isArray(v)
-    ? (v as Record<string, unknown>)
-    : {};
+  return isTable(v) ? v : {};
 }
 
 function safeRelativePath(v: unknown, where: string, errors: string[]): string | null {
@@ -336,7 +336,7 @@ export class LlmRegistry implements Registry {
    * `classification` and `context` files through `options.readFile`.
    */
   static parse(src: string, options: ParseRegistryOptions = {}): LlmRegistry {
-    const raw = parseToml(src) as Record<string, unknown>;
+    const raw = parseToml(src, options.file ?? "registry.toml");
     const errors: string[] = [];
 
     // ---- 1. Data classification (external file, inline table, or shorthand data_classes) ----
@@ -360,7 +360,7 @@ export class LlmRegistry implements Registry {
             errors.push(`classification: file not found "${rel}"`);
           } else {
             try {
-              const parsed = parseToml(content) as Record<string, unknown>;
+              const parsed = parseToml(content, rel);
               classification = DataClassification.fromTable(parsed, errors, {
                 requireBlockedDefault: true,
               });
@@ -370,16 +370,14 @@ export class LlmRegistry implements Registry {
           }
         }
       }
-    } else if (
-      hasClassification &&
-      typeof raw.classification === "object" &&
-      !Array.isArray(raw.classification)
-    ) {
-      classification = DataClassification.fromTable(
-        raw.classification as Record<string, unknown>,
-        errors,
-        { requireBlockedDefault: true },
-      );
+    } else if (hasClassification) {
+      if (!isTable(raw.classification)) {
+        errors.push("classification: relative file path or [classification] table expected");
+      } else {
+        classification = DataClassification.fromTable(raw.classification, errors, {
+          requireBlockedDefault: true,
+        });
+      }
     } else if (hasInlineDataClass) {
       classification = DataClassification.fromTable(
         {
@@ -447,7 +445,7 @@ export class LlmRegistry implements Registry {
 
       let timeout: number | undefined;
       if (p.timeout !== undefined) {
-        if (typeof p.timeout !== "number" || p.timeout <= 0) {
+        if (typeof p.timeout !== "number" || !Number.isFinite(p.timeout) || p.timeout <= 0) {
           errors.push(`${where}.timeout: positive number expected`);
         } else {
           timeout = p.timeout;
@@ -456,7 +454,11 @@ export class LlmRegistry implements Registry {
 
       let budgetEurMonth: number | undefined;
       if (p.budget_eur_month !== undefined) {
-        if (typeof p.budget_eur_month !== "number" || p.budget_eur_month < 0) {
+        if (
+          typeof p.budget_eur_month !== "number" ||
+          !Number.isFinite(p.budget_eur_month) ||
+          p.budget_eur_month < 0
+        ) {
           errors.push(`${where}.budget_eur_month: non-negative number expected`);
         } else {
           budgetEurMonth = p.budget_eur_month;
@@ -629,7 +631,7 @@ export class LlmRegistry implements Registry {
             errors.push(`context: file not found "${rel}"`);
           } else {
             try {
-              const parsed = parseToml(content) as Record<string, unknown>;
+              const parsed = parseToml(content, rel);
               context = ProjectContext.fromTable(parsed, options.readFile, errors);
             } catch (e) {
               errors.push(`context (${rel}): ${(e as Error).message}`);
@@ -638,14 +640,10 @@ export class LlmRegistry implements Registry {
         }
       }
     } else if (raw.context !== undefined) {
-      if (raw.context === null || typeof raw.context !== "object" || Array.isArray(raw.context)) {
+      if (!isTable(raw.context)) {
         errors.push("context: relative file path or [context] table expected");
       } else {
-        context = ProjectContext.fromTable(
-          raw.context as Record<string, unknown>,
-          options.readFile,
-          errors,
-        );
+        context = ProjectContext.fromTable(raw.context, options.readFile, errors);
       }
     }
     for (const roleName of context.rolePreambles.keys()) {
@@ -752,6 +750,7 @@ export class LlmRegistry implements Registry {
     const root = baseDir !== undefined ? realpathSync(baseDir) : dirname(resolvedFile);
     return LlmRegistry.parse(readFileSync(resolvedFile, "utf8"), {
       readFile: makeDiskReader(root),
+      file: filePath,
     });
   }
 

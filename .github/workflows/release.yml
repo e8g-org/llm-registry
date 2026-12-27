@@ -158,6 +158,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - name: Install dependencies (deno bundle inlines them from node_modules)
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
       - name: Bundle the CLI into a single file
         run: |
           mkdir -p out
