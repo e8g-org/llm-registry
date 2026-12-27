@@ -1,6 +1,7 @@
 # llm-registry
 
-> Declare your LLM providers, models, roles, data classification and project context once in `registry.toml`. Generate and verify gateway (`litellm`, `bifrost`) and agent-harness (`opencode`, `codex`, `aider`, `vibe`, `pi`, `env`, `json`) configs with zero drift. Zero runtime dependencies; Node.js 22+ (Deno and Bun also work).
+> Declare your LLM providers, models, roles, data classification and project context once in `registry.toml`. Generate and verify gateway (`litellm`, `bifrost`) and agent-harness (`opencode`, `codex`, `aider`, `vibe`, `pi`, `env`, `json`) configs with zero drift. One runtime dependency (`smol-toml` 1.9.1); Node.js 22+ (Deno and Bun
+also work).
 
 This file gives an LLM or coding agent everything it needs to install, configure and wire `@e8g/llm-registry` into a repository accurately.
 
@@ -11,7 +12,7 @@ This file gives an LLM or coding agent everything it needs to install, configure
 3. **Never place `kind = "cli"` providers in a gateway target.** CLI subscription providers are only used by direct `resolve` runs; gateways (`litellm`, `bifrost`) only serve `kind = "openai"` providers that admit the target's class in `non-interactive` mode.
 4. **Never list a `blocked = true` data class in any provider's `data_classes` or any `[[target]]` `class`.** Blocked classes (such as `secret`) exist so `classify` can refuse them; they can never be sent to a provider.
 5. **Respect `differ_from` family independence.** If `[roles.reviewer]` sets `differ_from = "executor"`, the head model of `reviewer` must have a different `family` string than the head model of `executor`.
-6. **Respect the built-in TOML subset.** `llm-registry` uses a zero-dependency TOML parser supporting `#` comments, `key = value`, `[dotted.table]`, `[[dotted.array]]`, basic (`"..."`) and literal (`'...'`) strings, numbers, booleans, inline tables and single/multi-line arrays. Avoid multi-line strings (`"""`) and TOML dates.
+6. **Never define a key or a table twice.** `llm-registry` parses full TOML with `smol-toml` 1.9.1 and refuses duplicates with an error naming the line; values are still validated after parsing.
 
 ## Setup playbook
 

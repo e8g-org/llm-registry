@@ -1,6 +1,8 @@
 # Install
 
-Every channel ships the same zero-dependency CLI (Node 22+; Deno and Bun work too).
+Every channel ships the same CLI (Node 22+; Deno and Bun work too). The npm
+and JSR packages have one runtime dependency, `smol-toml` 1.9.1; the release
+single-file bundle inlines it and needs nothing else.
 
 ## Try it now, nothing installed
 
@@ -62,8 +64,9 @@ on the package page.
 
 ## Without a registry
 
-Vendor the `src/` directory into your repository, or clone this repository and
-call `node /path/to/llm-registry/src/llm-registry.ts` (Node 23.6+ runs the
+Vendor the `src/` directory into your repository (install `smol-toml` 1.9.1 in
+the host project), or clone this repository, run `pnpm install`, and call
+`node /path/to/llm-registry/src/llm-registry.ts` (Node 23.6+ runs the
 TypeScript as is; Node 22 needs `NODE_OPTIONS=--experimental-strip-types`).
 Node does not strip types under `node_modules`, which is why the npm package
 ships compiled JavaScript.

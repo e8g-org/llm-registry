@@ -20,8 +20,8 @@ updates:
     commit-message:
       prefix: "ci"
 
-  # Dev dependencies only (typescript, @types/node): the package itself has
-  # no runtime dependency. pnpm-lock.yaml is updated with package.json.
+  # smol-toml (runtime) and the dev dependencies (typescript, @types/node).
+  # pnpm-lock.yaml is updated with package.json.
   - package-ecosystem: npm
     directory: /
     schedule:
