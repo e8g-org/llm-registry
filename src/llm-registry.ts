@@ -761,7 +761,7 @@ export class LlmRegistry implements Registry {
     return r.chain.filter((alias) => {
       const m = this.models[alias];
       const p = m !== undefined ? this.providers[m.provider] : undefined;
-      return p !== undefined && p.isGatewayServable(klass);
+      return p?.isGatewayServable(klass) ?? false;
     });
   }
 
@@ -769,7 +769,7 @@ export class LlmRegistry implements Registry {
   admittedModels(klass: string): string[] {
     return Object.keys(this.models).filter((alias) => {
       const p = this.providers[this.models[alias].provider];
-      return p !== undefined && p.isGatewayServable(klass);
+      return p?.isGatewayServable(klass) ?? false;
     });
   }
 

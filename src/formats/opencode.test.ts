@@ -2,6 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseRegistry, renderTarget } from "../llm-registry.ts";
 
+/** The parts of the generated OpenCode config these tests read. */
+type Generated = {
+  model: string;
+  providers: Record<
+    string,
+    {
+      package: string;
+      settings: { baseURL: string };
+      env: string[];
+      models: Record<string, Record<string, unknown>>;
+    }
+  >;
+};
+
 const FIXTURE = `
 data_classes = ["public", "internal", "private"]
 
@@ -53,7 +67,7 @@ base_url = "http://127.0.0.1:4000/v1"
 api_key_env = "GATEWAY_KEY"
 model = "executor"
 `),
-  ) as Record<string, any>;
+  ) as Generated;
   assert.equal(json.model, "internal-gateway/executor");
   const provider = json.providers["internal-gateway"];
   assert.equal(provider.package, "@opencode/ai/providers/openai-compatible");
@@ -76,7 +90,7 @@ class = "public"
 provider = "gw"
 base_url = "http://127.0.0.1:4000/v1"
 `),
-  ) as Record<string, any>;
+  ) as Generated;
   const models = json.providers.gw.models;
   assert.ok("executor" in models && "reviewer" in models && "cloud-big" in models);
   assert.equal(models.executor.modelID, "small-model");

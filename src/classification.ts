@@ -231,6 +231,13 @@ export class DataClassification {
     return this.rankOf(a) - this.rankOf(b);
   }
 
+  /** Definition of a declared class. Throws rather than returning an unclassified result. */
+  #def(name: string): DataClassDef {
+    const def = this.#byName.get(name);
+    if (def === undefined) throw new Error(`undeclared data class "${name}"`);
+    return def;
+  }
+
   /** Return the most sensitive class among `names`, or `defaultClass` when empty. */
   highest(names: readonly string[]): string {
     if (names.length === 0) return this.defaultClass;
@@ -252,19 +259,19 @@ export class DataClassification {
    */
   classifyPath(relPath: string): DataClassDef {
     for (const rule of this.#blockedRules) {
-      if (rule.matches(relPath)) return this.#byName.get(rule.klass)!;
+      if (rule.matches(relPath)) return this.#def(rule.klass);
     }
     for (const rule of this.#regularRules) {
-      if (rule.matches(relPath)) return this.#byName.get(rule.klass)!;
+      if (rule.matches(relPath)) return this.#def(rule.klass);
     }
-    return this.#byName.get(this.defaultClass)!;
+    return this.#def(this.defaultClass);
   }
 
   /** Classify a set of paths by returning the highest sensitivity class among them. */
   classifyPaths(relPaths: readonly string[]): DataClassDef {
-    if (relPaths.length === 0) return this.#byName.get(this.defaultClass)!;
+    if (relPaths.length === 0) return this.#def(this.defaultClass);
     const matched = relPaths.map((p) => this.classifyPath(p).name);
-    return this.#byName.get(this.highest(matched))!;
+    return this.#def(this.highest(matched));
   }
 
   /**
@@ -284,7 +291,7 @@ export class DataClassification {
         matched = def;
       }
     }
-    return matched ?? this.#byName.get(this.defaultMessageClass)!;
+    return matched ?? this.#def(this.defaultMessageClass);
   }
 
   /** Build a simple policy from an ordered list of non-blocked class names (shorthand form). */

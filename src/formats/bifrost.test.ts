@@ -2,6 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseRegistry, renderTarget } from "../llm-registry.ts";
 
+/** The parts of the generated Bifrost config these tests read. */
+type Generated = {
+  providers: Record<
+    string,
+    {
+      keys: { aliases: Record<string, unknown>; [field: string]: unknown }[];
+      network_config: Record<string, unknown>;
+      custom_provider_config: {
+        [field: string]: unknown;
+        allowed_requests: Record<string, unknown>;
+      };
+    }
+  >;
+};
+
 const FIXTURE = `
 data_classes = ["public", "internal", "private"]
 
@@ -66,7 +81,7 @@ format = "bifrost"
 class = "public"
 `,
     ),
-  ) as Record<string, any>;
+  ) as Generated;
   const providers = json.providers;
   assert.deepEqual(Object.keys(providers), ["self-hosted", "cloud"], "providers in registry order");
   const local = providers["self-hosted"];
@@ -104,7 +119,7 @@ format = "bifrost"
 class = "internal"
 `,
     ),
-  ) as Record<string, any>;
+  ) as Generated;
   // internal: the cloud provider does not admit it, the subscription is cli.
   assert.deepEqual(Object.keys(json.providers), ["self-hosted"]);
   const key = json.providers["self-hosted"].keys[0];
@@ -123,7 +138,7 @@ class = "public"
 exclude_providers = ["self-hosted"]
 `,
     ),
-  ) as Record<string, any>;
+  ) as Generated;
   assert.deepEqual(Object.keys(json.providers), ["cloud"]);
   const key = json.providers.cloud.keys[0];
   assert.ok(!("executor" in key.aliases), "a role without remaining links disappears");
