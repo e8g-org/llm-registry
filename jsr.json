@@ -6,6 +6,9 @@
   "exports": {
     ".": "./src/llm-registry.ts"
   },
+  "imports": {
+    "smol-toml": "npm:smol-toml@1.9.1"
+  },
   "publish": {
     "include": ["src/**/*.ts", "registry.example.toml", "llms.txt", "README.md", "LICENSE"],
     "exclude": ["src/**/*.test.ts"]

@@ -7,7 +7,7 @@
  * under `[classification]` / `[[data_class]]`, or derived from the shorthand
  * `data_classes = [...]` array.
  */
-import { parseToml } from "./toml.ts";
+import { isTable, parseToml } from "./toml.ts";
 
 /** Strip Unicode combining diacritics and lowercase text for accent-insensitive matching. */
 export function normalizeText(text: string): string {
@@ -124,10 +124,12 @@ export class PathRule {
   }
 }
 
-/** Options controlling {@link DataClassification.fromTable} validation. */
+/** Options controlling {@link DataClassification.fromTable} and {@link DataClassification.fromToml}. */
 export interface ClassificationParseOptions {
   /** Default value for `require_blocked` when omitted from the config. */
   requireBlockedDefault?: boolean;
+  /** Source file name included in TOML parse error messages (defaults to `"classification.toml"`). */
+  file?: string;
 }
 
 /**
@@ -295,7 +297,7 @@ export class DataClassification {
 
   /** Parse a standalone `classification.toml` document into a validated {@link DataClassification}. */
   static fromToml(src: string, options: ClassificationParseOptions = {}): DataClassification {
-    const raw = parseToml(src) as Record<string, unknown>;
+    const raw = parseToml(src, options.file ?? "classification.toml");
     const errors: string[] = [];
     const policy = DataClassification.fromTable(raw, errors, options);
     if (errors.length > 0) {
@@ -319,11 +321,11 @@ export class DataClassification {
     } else {
       rawClasses.forEach((entry, idx) => {
         const where = `classification.class[${idx}]`;
-        if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+        if (!isTable(entry)) {
           errors.push(`${where}: table expected`);
           return;
         }
-        const t = entry as Record<string, unknown>;
+        const t = entry;
         const name = typeof t.name === "string" && t.name !== "" ? t.name : null;
         if (name === null) {
           errors.push(`${where}.name: non-empty string expected`);
@@ -417,11 +419,11 @@ export class DataClassification {
       } else {
         rawRules.forEach((entry, idx) => {
           const where = `classification.rule[${idx}]`;
-          if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+          if (!isTable(entry)) {
             errors.push(`${where}: table expected`);
             return;
           }
-          const r = entry as Record<string, unknown>;
+          const r = entry;
           const pathPattern = typeof r.path === "string" && r.path !== "" ? r.path : null;
           const klass = typeof r.class === "string" && r.class !== "" ? r.class : null;
           if (pathPattern === null) errors.push(`${where}.path: non-empty glob string expected`);

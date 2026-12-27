@@ -100,3 +100,28 @@ ephemeral_worktree_dir = "../.runs"
     /ephemeral_worktree_dir/,
   );
 });
+
+test("ProjectContext.fromToml supports multi-line literal strings, rejects duplicate keys/tables with file and line, and rejects dates as tables", () => {
+  const ctx = ProjectContext.fromToml(
+    "preamble = '''\nRole {role}\nRead {instructions_file}\n'''\n",
+  );
+  assert.equal(ctx.preamble, "Role {role}\nRead {instructions_file}\n");
+
+  assert.throws(
+    () => ProjectContext.fromToml('instructions_file = "A"\ninstructions_file = "B"\n'),
+    /context\.toml:2:/,
+  );
+  assert.throws(
+    () =>
+      ProjectContext.fromToml("[labels]\na = '1'\n\n[labels]\nb = '2'\n", undefined, "ctx.toml"),
+    /ctx\.toml:4:/,
+  );
+  assert.throws(
+    () => ProjectContext.fromToml("labels = 2026-01-01\n"),
+    /context\.labels: table expected/,
+  );
+  assert.throws(
+    () => ProjectContext.fromToml("roles = 2026-01-01\n"),
+    /context\.roles: table expected/,
+  );
+});

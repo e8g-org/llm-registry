@@ -44,17 +44,39 @@ x = 1
   assert.equal(targets.length, 2);
   assert.equal((targets[1] as Record<string, unknown>).path, "b.yaml");
   // [[target.options]] is itself an array of tables, nested in the last [[target]].
-  assert.deepEqual((targets[1] as Record<string, unknown>).options, [{ x: 1 }]);
+  const options = (targets[1] as Record<string, unknown>).options as Record<string, unknown>[];
+  assert.equal(options.length, 1);
+  assert.deepEqual({ ...options[0] }, { x: 1 });
 });
 
 test("toml: inline tables and escapes", () => {
   const t = parseToml('pair = { a = "x", b = 2 }\nq = "tab\\there"\n');
-  assert.deepEqual(t.pair, { a: "x", b: 2 });
+  assert.deepEqual({ ...(t.pair as Record<string, unknown>) }, { a: "x", b: 2 });
   assert.equal(t.q, "tab\there");
 });
 
-test("toml: invalid input fails loudly", () => {
-  assert.throws(() => parseToml("no equals sign"), /=/);
-  assert.throws(() => parseToml("x = @"), /unsupported value/);
-  assert.throws(() => parseToml("x = [1, 2"), /incomplete entry/);
+test("toml: multi-line literal strings preserve backslashes and newlines", () => {
+  const t = parseToml("body = '''\nline 1 \\n literal\n'single' and \"double\"\n'''\n");
+  assert.equal(t.body, "line 1 \\n literal\n'single' and \"double\"\n");
+});
+
+test("toml: duplicate key or table fails with file name and line number", () => {
+  assert.throws(() => parseToml("a = 1\nb = 2\na = 3\n", "registry.toml"), /registry\.toml:3:/);
+  assert.throws(
+    () => parseToml("[a]\nx = 1\n\n[a]\ny = 2\n", "policy/classification.toml"),
+    /policy\/classification\.toml:4:/,
+  );
+  assert.throws(() => parseToml("a = 1\na = 2\n"), /line 2:/);
+});
+
+test("toml: leading zeros are rejected and dates parse as Date objects", () => {
+  assert.throws(() => parseToml("timeout = 0120\n", "registry.toml"), /registry\.toml:1:/);
+  const t = parseToml("created = 2026-01-15\n");
+  assert.ok(t.created instanceof Date);
+});
+
+test("toml: invalid input fails loudly with file and line", () => {
+  assert.throws(() => parseToml("no equals sign", "bad.toml"), /bad\.toml:1:/);
+  assert.throws(() => parseToml("x = @", "bad.toml"), /bad\.toml:1:/);
+  assert.throws(() => parseToml("x = [1, 2", "bad.toml"), /bad\.toml:1:/);
 });
